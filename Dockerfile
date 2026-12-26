@@ -14,7 +14,8 @@ COPY src/ src/
 COPY data/ data/
 RUN uv sync --frozen --no-dev
 COPY --from=web /web/dist web/dist
-ENV PORT=8000 COOKIE_SECURE=true
+# the default database is throwaway; set DATABASE_URL to keep data
+ENV PORT=8000 COOKIE_SECURE=true DATABASE_URL=sqlite+aiosqlite:////tmp/twiggy.db
 USER nobody
 EXPOSE 8000
 CMD ["sh", "-c", "exec /app/.venv/bin/uvicorn --factory twiggy_genie.main:create_app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'"]
