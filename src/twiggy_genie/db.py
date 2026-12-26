@@ -86,7 +86,7 @@ class Cart(Base):
     __tablename__ = "carts"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
     restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"))
-    limit_diet: Mapped[str | None]
+    limit_diets: Mapped[list] = mapped_column(JSON, default=list)
     limit_exclude_allergens: Mapped[list] = mapped_column(JSON, default=list)
     limit_max_total: Mapped[int | None]
 
