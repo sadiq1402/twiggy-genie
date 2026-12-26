@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 
 from twiggy_genie import api, auth
@@ -48,6 +49,8 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     app.include_router(api.router)
     app.include_router(genie_routes.router)
     app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint))
+    if settings.web_dir.is_dir():
+        app.mount("/", StaticFiles(directory=settings.web_dir, html=True), name="web")
 
     @app.exception_handler(CommerceError)
     async def commerce_error(_: Request, error: CommerceError) -> JSONResponse:

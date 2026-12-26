@@ -47,6 +47,7 @@ async def view(s: AsyncSession, user: User) -> CartView:
             quantity=item.quantity,
             unit_price=dish.price,
             line_total=dish.price * item.quantity,
+            veg_type=dish.veg_type,
             blocked_reason=block_reason(dish, user.diet, user.allergens, limits),
         )
         for item, dish in rows
