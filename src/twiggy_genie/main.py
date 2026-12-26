@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.routing import Route
 
 from twiggy_genie import api, auth
 from twiggy_genie.config import Settings, get_settings
@@ -9,6 +10,7 @@ from twiggy_genie.core.errors import CommerceError
 from twiggy_genie.core.events import Events
 from twiggy_genie.core.simulator import Simulator
 from twiggy_genie.db import Database
+from twiggy_genie.mcp_server import build_mcp, mcp_app
 from twiggy_genie.seed import seed
 from twiggy_genie.services import Services
 
@@ -21,12 +23,16 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     events = Events()
     services = Services(settings, db, events, Simulator(db, events, settings.sim_step_seconds))
 
+    mcp = build_mcp(services)
+    mcp_endpoint = mcp_app(mcp)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         await db.create_all()
         await seed(db, settings.data_dir)
         await services.simulator.resume()
-        yield
+        async with mcp.session_manager.run():
+            yield
         await services.simulator.stop()
         await db.dispose()
 
@@ -35,6 +41,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     app.state.login_limit = auth.RateLimit(10, 300)
     app.state.eval_limit = auth.RateLimit(120, 60)
     app.include_router(api.router)
+    app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint))
 
     @app.exception_handler(CommerceError)
     async def commerce_error(_: Request, error: CommerceError) -> JSONResponse:
