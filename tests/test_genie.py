@@ -116,3 +116,12 @@ async def test_turn_token_is_removed(app, db, make_user):
     await run(app, ScriptedLLM("Hello"), user, talk, "hi")
     async with db.session() as s:
         assert await s.scalar(select(func.count()).select_from(Token).where(Token.kind == "genie")) == 0
+
+
+async def test_genie_knows_the_usual(app, db, make_user):
+    user, talk = await make_user(), Conversation()
+    await run(app, ScriptedLLM(ADD, PREVIEW, "Preview."), user, talk, "a masala dosa")
+    await run(app, ScriptedLLM(), user, talk, "yes")
+    llm = ScriptedLLM("The usual?")
+    await run(app, llm, user, Conversation(), "I'm hungry")
+    assert "Mysore Masala Dosa (D0001)" in llm.system and "Chaat Hub 1" in llm.system

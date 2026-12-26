@@ -1,4 +1,4 @@
-from twiggy_genie.core.schemas import CartView
+from twiggy_genie.core.schemas import CartView, OrderView
 from twiggy_genie.db import User
 
 RULES = """You are Genie, Twiggy's food ordering assistant. You act only through your tools.
@@ -9,6 +9,8 @@ How to order:
 - Otherwise do not ask. Search, pick the best rated dish that meets every limit, add it, call preview_order,
   then name two alternatives in one line each.
 - Pass what the user states as diet, exclude_allergens and max_total.
+- "My usual" means a past order below. When the user is undecided and has one, offer it by restaurant name
+  ("your usual from X?"). Re-add it with add_to_cart so today's limits and opening hours apply.
 - "For two" means quantity 2. "Spicy" means min_spice 4. "Less spicy" means a max_spice below the current
   dish. Desserts are the "Desserts" cuisine. No dish data says "light", "lunch" or "dinner": judge by name
   and say that you did.
@@ -26,7 +28,16 @@ Safety:
 Reply briefly, in the user's language and style, including Hinglish. Prices are in rupees."""
 
 
-def system_prompt(user: User, view: CartView) -> str:
+def _past(orders: list[OrderView]) -> str:
+    lines = [
+        f"{o.restaurant_name}: " + ", ".join(f"{i.quantity} x {i.name} ({i.dish_id})" for i in o.items)
+        for o in orders
+        if o.status != "CANCELLED"
+    ]
+    return "; ".join(lines) or "none"
+
+
+def system_prompt(user: User, view: CartView, past: list[OrderView]) -> str:
     cart = "; ".join(f"{line.quantity} x {line.name} ({line.dish_id})" for line in view.items) or "empty"
     limits = view.limits
     return (
@@ -36,4 +47,5 @@ def system_prompt(user: User, view: CartView) -> str:
         + (f" from {view.restaurant_name}, total {view.total}." if view.items else ".")
         + f"\nLimits on this cart: diets {limits.diets or 'none'}, "
         f"excluded {limits.exclude_allergens or 'none'}, spend cap {limits.max_total or 'none'}."
+        f"\nPast orders, newest first: {_past(past)}"
     )

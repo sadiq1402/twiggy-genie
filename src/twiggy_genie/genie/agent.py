@@ -10,7 +10,7 @@ from mcp.client.streamable_http import streamable_http_client
 from sqlalchemy import delete
 
 from twiggy_genie import auth
-from twiggy_genie.core import cart
+from twiggy_genie.core import cart, orders
 from twiggy_genie.core.schemas import CartView, Preview
 from twiggy_genie.db import Token, User
 from twiggy_genie.genie.approval import is_approval
@@ -151,9 +151,11 @@ class Genie:
         ]
         allowed = {t.name for t in tools}
         history = talk.history + [self.llm.user(text)]
+        async with self.services.db.session() as s:
+            past = await orders.history(s, user, limit=3)
         preview = None
         for _ in range(MAX_STEPS):
-            system = system_prompt(user, await self._view(user))
+            system = system_prompt(user, await self._view(user), past)
             turn = None
             async for item in self.llm.stream(system, history, tools):
                 if isinstance(item, str):

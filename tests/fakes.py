@@ -19,6 +19,7 @@ class ScriptedLLM:
 
     async def stream(self, system, history, tools):
         self.seen_tools = [t.name for t in tools]
+        self.system = system
         step = self.steps.pop(0) if self.steps else "Anything else?"
         if isinstance(step, str):
             yield step
