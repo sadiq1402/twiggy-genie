@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     sim_step_seconds: float = 30
     clock_override: str | None = None
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-3.6-flash"
+    gemini_model: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash"
 
     @property
     def genie_mcp_url(self) -> str:

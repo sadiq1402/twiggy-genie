@@ -134,3 +134,8 @@ async def test_a_stated_allergy_lasts_for_the_chat(app, db, make_user):
     llm = ScriptedLLM([("add_to_cart", {"dish_id": "D0003"})], "Sorry.")
     await run(app, llm, user, talk, "now an upma")
     assert not llm.results[0].ok and "gluten" in str(llm.results[0].content)
+
+
+async def test_genie_never_goes_silent(app, make_user):
+    events = await run(app, ScriptedLLM(""), await make_user(), Conversation(), "a dessert under 150")
+    assert "".join(e["delta"] for e in of(events, "text")).strip()

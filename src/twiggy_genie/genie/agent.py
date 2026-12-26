@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 MAX_STEPS = 8
 HIDDEN_TOOLS = {"place_order"}
 CART_TOOLS = {"add_to_cart", "update_cart_item"}
+NOTHING_TO_SAY = "I couldn't find anything that fits. Try another dish, cuisine or budget."
 
 
 @dataclass
@@ -158,12 +159,13 @@ class Genie:
         history = talk.history + [self.llm.user(text)]
         async with self.services.db.session() as s:
             past = await orders.history(s, user, limit=3)
-        preview = None
+        preview, said = None, False
         for _ in range(MAX_STEPS):
             system = system_prompt(user, await self._view(user), past)
             turn = None
             async for item in self.llm.stream(system, history, tools):
                 if isinstance(item, str):
+                    said = said or bool(item.strip())
                     yield {"type": "text", "delta": item}
                 else:
                     turn = item
@@ -195,3 +197,5 @@ class Genie:
                 yield event
         if talk.pending:
             yield {"type": "text", "delta": "\n\nReply yes to place this order."}
+        elif not said:
+            yield {"type": "text", "delta": NOTHING_TO_SAY}

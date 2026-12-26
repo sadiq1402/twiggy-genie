@@ -12,11 +12,19 @@ from twiggy_genie.db import Dish, Restaurant, User
 DISHES_PER_RESTAURANT = 3
 
 
+def _why_empty(user: User, max_price: int, blocked: set[str], prices: list[int]) -> str:
+    # without this a caller cannot tell an allergy apart from a missing cuisine
+    if prices:
+        return f"Nothing at or under ₹{max_price}. The cheapest matching dish costs ₹{min(prices)}."
+    if blocked:
+        return f"Every matching dish is ruled out: {'; '.join(sorted(blocked))}."
+    return f"No open restaurant in {user.city} has a dish matching this."
+
+
 def _matches(q: SearchQuery, dish: Dish, restaurant: Restaurant, view: DishView) -> bool:
     haystack = f"{dish.name} {restaurant.name} {restaurant.cuisine}".lower()
     return (
-        view.orderable
-        and all(word in haystack for word in (q.query or "").lower().split())
+        all(word in haystack for word in (q.query or "").lower().split())
         and not (q.veg_only and dish.veg_type != "veg")
         and not (q.min_spice is not None and dish.spice_level < q.min_spice)
         and not (q.max_spice is not None and dish.spice_level > q.max_spice)
@@ -36,7 +44,7 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
     stmt = (
         select(Dish, Restaurant)
         .join(Restaurant, Dish.restaurant_id == Restaurant.id)
-        .where(Restaurant.city == user.city, Dish.price <= max_price)
+        .where(Restaurant.city == user.city)
     )
     if q.cuisine:
         stmt = stmt.where(Restaurant.cuisine.ilike(q.cuisine.strip()))
@@ -45,11 +53,19 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
 
     now = now_ist()
     found: dict[str, tuple[Restaurant, dict[str, DishView]]] = {}
+    blocked: set[str] = set()
+    too_dear: list[int] = []
     for dish, restaurant in (await s.execute(stmt)).all():
         if not is_open(restaurant, now):
             continue
         view = dish_view(dish, user, restaurant, limits)
         if not _matches(q, dish, restaurant, view):
+            continue
+        if not view.orderable:
+            blocked.add(view.blocked_reason)
+            continue
+        if dish.price > max_price:
+            too_dear.append(dish.price)
             continue
         dishes = found.setdefault(restaurant.id, (restaurant, {}))[1]
         # the data repeats a dish name at different prices, so keep the best rated one
@@ -74,7 +90,8 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
         restaurants=hits[: q.limit],
         applied_limits=limits,
         max_price=max_price,
-        warnings=allergy_warnings(user, limits),
+        warnings=allergy_warnings(user, limits)
+        + ([] if hits else [_why_empty(user, max_price, blocked, too_dear)]),
     )
 
 

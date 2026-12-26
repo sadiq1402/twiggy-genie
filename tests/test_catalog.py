@@ -186,3 +186,17 @@ async def test_huge_numbers_are_clamped(session, make_user):
     await catalog.search(session, user, SearchQuery(max_price=10**12))
     view = await cart.add(session, user, "D0001", 1, limits=Limits(max_total=10**12))
     assert view.limits.max_total == 1_000_000
+
+
+@pytest.mark.parametrize(
+    "profile,query,expected",
+    [
+        ({"allergens": ["soy"]}, SearchQuery(cuisine="Chinese"), "contains soy"),
+        ({}, SearchQuery(cuisine="Desserts", max_price=10), "cheapest"),
+        ({}, SearchQuery(query="sushi burrito"), "no open restaurant"),
+    ],
+)
+async def test_an_empty_search_says_why(session, make_user, profile, query, expected):
+    result = await catalog.search(session, await make_user(**profile), query)
+    assert result.restaurants == []
+    assert any(expected in w.lower() for w in result.warnings)

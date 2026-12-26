@@ -141,8 +141,8 @@ async def main() -> None:
     parser.add_argument("--delay", type=float, default=0, help="seconds between intents, for rate limits")
     parser.add_argument("--out", type=Path, default=ROOT / "evals" / "results.json")
     # paid list price per million tokens of the default model, even when run on the free tier
-    parser.add_argument("--price-input", type=float, default=0.75)
-    parser.add_argument("--price-output", type=float, default=3.75)
+    parser.add_argument("--price-input", type=float, default=0.30)
+    parser.add_argument("--price-output", type=float, default=2.50)
     args = parser.parse_args()
 
     settings = get_settings()
