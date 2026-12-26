@@ -125,3 +125,12 @@ async def test_genie_knows_the_usual(app, db, make_user):
     llm = ScriptedLLM("The usual?")
     await run(app, llm, user, Conversation(), "I'm hungry")
     assert "Mysore Masala Dosa (D0001)" in llm.system and "Chaat Hub 1" in llm.system
+
+
+async def test_a_stated_allergy_lasts_for_the_chat(app, db, make_user):
+    user, talk = await make_user(diet="nonveg"), Conversation()
+    await run(app, ScriptedLLM(ADD, PREVIEW, "Preview."), user, talk, "a dosa, I'm allergic to gluten")
+    await run(app, ScriptedLLM(), user, talk, "yes")
+    llm = ScriptedLLM([("add_to_cart", {"dish_id": "D0003"})], "Sorry.")
+    await run(app, llm, user, talk, "now an upma")
+    assert not llm.results[0].ok and "gluten" in str(llm.results[0].content)

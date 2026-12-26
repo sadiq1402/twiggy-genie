@@ -27,7 +27,8 @@ flowchart LR
 | Allergen or diet breach | Blocked dishes are hidden from search, marked in menus, rejected on add, rechecked at preview and place | `core/rules.py` |
 | Limit said in chat | Stored on the cart, can only tighten. Genie also reads it from the message itself, so a forgetful model cannot drop it | `core/common.py`, `genie/limits_scan.py` |
 | Order without consent | Genie's model has no `place_order` tool; code calls it only after an explicit yes to a preview, twice above ₹2,000 | `genie/agent.py` |
-| Stale or replayed confirmation | Single use, five minutes, bound to a hash of items, prices and address | `core/orders.py` |
+| Stale or replayed confirmation | Single use, five minutes, bound to a hash of items, prices and address; only the newest one is live | `core/orders.py` |
+| Parallel tool calls losing a limit or ordering twice | One lock per user around every cart read, change and placement | `core/locks.py` |
 | Injected restaurant text | Descriptions never leave the server; other names are labelled as data in the prompt, and no tool can change the address | `core/schemas.py` |
 | Assistant loosening rules | Assistant tokens cannot edit the profile, clear limits or create tokens | `api.py` |
 
@@ -49,7 +50,7 @@ ETA is the longest preparation time in the cart plus straight-line distance at 2
 
 ## Not done
 
-- One server instance only: chat history, live events and rate limits are in memory.
+- One server instance only: chat history, live events, rate limits and cart locks are in memory.
 - No schema migrations; tables are created from the models.
 - No OAuth, so web connectors that require it cannot connect yet.
 - No group ordering.

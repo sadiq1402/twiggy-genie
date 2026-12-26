@@ -9,7 +9,7 @@ HIGH_VALUE = 2000
 
 
 async def get_cart(s: AsyncSession, user: User) -> Cart:
-    cart = await s.get(Cart, user.id)
+    cart = await s.get(Cart, user.id, populate_existing=True)
     if not cart:
         cart = Cart(user_id=user.id, limit_diets=[], limit_exclude_allergens=[])
         s.add(cart)

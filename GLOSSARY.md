@@ -36,7 +36,7 @@ An allergy the dish data cannot check, such as sesame, which the user must be to
 A dish of spice level 4 or 5.
 
 **Stated limit**:
-A restriction said during a conversation, such as "no peanuts" or "under ₹300", that tightens the profile's rules for the current cart and never loosens them.
+A restriction said during a conversation, such as "no peanuts" or "under ₹300", that tightens the profile's rules and never loosens them. It lasts until the order is placed; Genie remembers a stated allergy or diet for the rest of the chat.
 _Avoid_: Session preference
 
 **Blocked dish**:

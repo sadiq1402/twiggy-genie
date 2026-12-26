@@ -20,6 +20,17 @@ from twiggy_genie.services import Services
 STATUS = {"not_found": 404, "bad_quantity": 422}
 
 
+class McpTrailingSlash:
+    # some clients add the slash, and the static files mounted at "/" would otherwise take it
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"] == "/mcp/":
+            scope = scope | {"path": "/mcp", "raw_path": b"/mcp"}
+        await self.app(scope, receive, send)
+
+
 def create_app(settings: Settings | None = None, db: Database | None = None) -> FastAPI:
     settings = settings or get_settings()
     db = db or Database(settings.database_url)
@@ -49,6 +60,7 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     app.include_router(api.router)
     app.include_router(genie_routes.router)
     app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint))
+    app.add_middleware(McpTrailingSlash)
     if settings.web_dir.is_dir():
         app.mount("/", StaticFiles(directory=settings.web_dir, html=True), name="web")
 

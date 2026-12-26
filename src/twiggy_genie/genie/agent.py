@@ -11,6 +11,7 @@ from sqlalchemy import delete
 
 from twiggy_genie import auth
 from twiggy_genie.core import cart, orders
+from twiggy_genie.core.rules import Limits
 from twiggy_genie.core.schemas import CartView, Preview
 from twiggy_genie.db import Token, User
 from twiggy_genie.genie.approval import is_approval
@@ -31,6 +32,8 @@ class Conversation:
     history: list = field(default_factory=list)
     pending: Preview | None = None
     confirmed_amount: bool = False
+    # an allergy or diet said once holds for the whole chat, even after an order clears the cart
+    limits: Limits = field(default_factory=Limits)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -50,8 +53,10 @@ class Genie:
                 async with self._mcp(user) as client:
                     approved = talk.pending is not None and is_approval(text)
                     before = await self._view(user)
+                    said = scan_limits(text)
+                    talk.limits = talk.limits.tighten(said.model_copy(update={"max_total": None}))
                     async with self.services.db.session() as s:
-                        await cart.add_limits(s, user, scan_limits(text))
+                        await cart.add_limits(s, user, talk.limits.tighten(said))
                     step = (
                         self._approve(client, talk, text)
                         if approved

@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from twiggy_genie.core.rules import Limits
+from twiggy_genie.core.rules import MAX_AMOUNT, Limits
 
 
 class DishView(BaseModel):
@@ -37,6 +37,11 @@ class SearchQuery(BaseModel):
     max_eta_minutes: int | None = None
     limits: Limits = Field(default_factory=Limits)
     limit: int = Field(default=5, ge=1, le=50)
+
+    @field_validator("max_price")
+    @classmethod
+    def clamp(cls, value: int | None) -> int | None:
+        return None if value is None else min(value, MAX_AMOUNT)
 
 
 class SearchResult(BaseModel):

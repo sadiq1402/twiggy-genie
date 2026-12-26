@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from twiggy_genie.core.clock import now_ist
 from twiggy_genie.core.common import allergy_warnings, dish_view, limits_of, tighten_cart
 from twiggy_genie.core.errors import CommerceError
+from twiggy_genie.core.locks import per_user
 from twiggy_genie.core.rules import Limits, is_open
 from twiggy_genie.core.schemas import DishView, Menu, RestaurantHit, SearchQuery, SearchResult
 from twiggy_genie.db import Dish, Restaurant, User
@@ -23,6 +24,7 @@ def _matches(q: SearchQuery, dish: Dish, restaurant: Restaurant, view: DishView)
     )
 
 
+@per_user
 async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
     cart = await tighten_cart(s, user, q.limits)
     limits = limits_of(cart)
@@ -76,6 +78,7 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
     )
 
 
+@per_user
 async def menu(s: AsyncSession, user: User, restaurant_id: str, limits: Limits | None = None) -> Menu:
     restaurant = await s.get(Restaurant, restaurant_id)
     if not restaurant:

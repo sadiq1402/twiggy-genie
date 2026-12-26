@@ -113,3 +113,27 @@ async def test_two_users_do_not_share_a_cart(base_url):
         async with mcp_client(base_url, await eval_token(base_url)) as second:
             await call(first, "add_to_cart", dish_id="D0001")
             assert (await call(second, "view_cart"))["items"] == []
+
+
+async def test_open_event_streams_do_not_starve_the_database(base_url):
+    body = {"email": "a@example.com", "password": "password123", "diet": "veg", "city": "Pune"}
+    async with httpx.AsyncClient(base_url=base_url, timeout=5) as http:
+        assert (await http.post("/api/auth/signup", json=body)).status_code == 201
+        streams = []
+        try:
+            for _ in range(20):
+                stream = http.stream("GET", "/api/events")
+                await stream.__aenter__()
+                streams.append(stream)
+            assert (await http.get("/api/me")).status_code == 200
+        finally:
+            for stream in streams:
+                await stream.__aexit__(None, None, None)
+
+
+async def test_trailing_slash_and_old_city_names(base_url):
+    token = await eval_token(base_url, city="Bangalore")
+    async with httpx.AsyncClient() as http:
+        response = await http.post(f"{base_url}/mcp/", json={})
+        assert response.status_code == 401
+    assert token

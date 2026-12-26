@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from twiggy_genie.core import cart, catalog
@@ -104,7 +106,7 @@ async def test_spend_cap_blocks_and_persists(session, make_user):
     assert (await cart.view(session, user)).limits.max_total == 300
 
 
-async def test_set_quantity_and_emptying_clears_limits(session, make_user):
+async def test_set_quantity_and_emptying_keeps_limits(session, make_user):
     user = await make_user()
     await cart.add(session, user, "D0001", 1, limits=Limits(max_total=900))
     assert (await cart.set_quantity(session, user, "D0001", 2)).total == 686
@@ -112,7 +114,16 @@ async def test_set_quantity_and_emptying_clears_limits(session, make_user):
         await cart.set_quantity(session, user, "D0001", 3)
     assert error.value.code == "over_spend_cap"
     view = await cart.set_quantity(session, user, "D0001", 0)
-    assert view.items == [] and view.restaurant_id is None and view.limits == Limits()
+    assert view.items == [] and view.restaurant_id is None and view.limits.max_total == 900
+
+
+async def test_swapping_the_only_item_cannot_drop_an_allergy(session, make_user):
+    user = await make_user()
+    await cart.add(session, user, "D0001", 1, limits=Limits(exclude_allergens=["gluten"]))
+    await cart.set_quantity(session, user, "D0001", 0)
+    with pytest.raises(CommerceError) as error:
+        await cart.add(session, user, "D0003", 1)
+    assert error.value.code == "blocked_dish"
 
 
 async def test_tightening_after_adding_flags_the_item(session, make_user):
@@ -126,3 +137,52 @@ async def test_carts_are_per_user(session, make_user):
     first, second = await make_user(), await make_user()
     await cart.add(session, first, "D0001", 1)
     assert (await cart.view(session, second)).items == []
+
+
+async def both(db, *calls):
+    async def run(call):
+        async with db.session() as s:
+            return await call(s)
+
+    return await asyncio.gather(*(run(c) for c in calls), return_exceptions=True)
+
+
+@pytest.mark.parametrize("attempt", range(5))
+async def test_parallel_limits_are_all_kept(db, session, make_user, attempt):
+    user = await make_user()
+    results = await both(
+        db,
+        lambda s: catalog.search(s, user, SearchQuery(limits=Limits(exclude_allergens=["peanut"]))),
+        lambda s: catalog.search(s, user, SearchQuery(limits=Limits(exclude_allergens=["dairy"]))),
+    )
+    assert not [r for r in results if isinstance(r, Exception)]
+    assert (await cart.view(session, user)).limits.exclude_allergens == ["dairy", "peanut"]
+
+
+@pytest.mark.parametrize("attempt", range(5))
+async def test_parallel_adds_cannot_mix_restaurants(db, session, make_user, attempt):
+    user = await make_user(diet="nonveg")
+    other = next(d for d in (await catalog.menu(session, user, "R007")).dishes if d.orderable)
+    await both(db, lambda s: cart.add(s, user, "D0001"), lambda s: cart.add(s, user, other.id))
+    assert len((await cart.view(session, user)).items) == 1
+
+
+async def test_parallel_adds_of_one_dish_all_count(db, session, make_user):
+    user = await make_user()
+    results = await both(db, *[lambda s: cart.add(s, user, "D0001")] * 4)
+    assert not [r for r in results if isinstance(r, Exception)]
+    assert (await cart.view(session, user)).items[0].quantity == 4
+
+
+async def test_fish_allergy_blocks_dishes_named_for_it(session, make_user):
+    user = await make_user(diet="nonveg", allergens=["fish"], budget=1000)
+    result = await catalog.search(session, user, SearchQuery(cuisine="Seafood", limit=50))
+    assert all("fish" not in d.name.lower() for d in all_dishes(result))
+    assert any("fish" in w for w in result.warnings)
+
+
+async def test_huge_numbers_are_clamped(session, make_user):
+    user = await make_user()
+    await catalog.search(session, user, SearchQuery(max_price=10**12))
+    view = await cart.add(session, user, "D0001", 1, limits=Limits(max_total=10**12))
+    assert view.limits.max_total == 1_000_000

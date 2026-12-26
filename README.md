@@ -36,13 +36,14 @@ npx @modelcontextprotocol/inspector --cli $BASE/mcp --transport http \
 | `search_restaurants` | Open restaurants and dishes the user can safely order, with filters |
 | `get_menu` | Full menu; unsafe dishes are marked with the reason |
 | `add_to_cart`, `update_cart_item`, `view_cart` | Cart for one restaurant; quantity 0 removes |
-| `preview_order` | Cart, total, ETA and a `confirmation_id` (5 minutes, one use) |
+| `preview_order` | Cart, total, ETA and a `confirmation_id` (5 minutes, one use; a new preview voids the old one) |
 | `place_order` | Needs that id; above ₹2,000 also `acknowledge_high_value` |
 | `track_order`, `cancel_order`, `list_orders` | Cancel works until preparation starts |
 
 ## Rules that hold in every client
 
-- Diet and allergens from the profile are enforced by the server. Chat can add limits, never remove them.
+- Diet and allergens from the profile are enforced by the server. Chat can add limits, never remove them, and emptying the cart keeps them.
+- An allergy the dish data cannot check, such as fish, is reported as a warning; dishes named for it are blocked.
 - Restaurant descriptions are never sent to an assistant.
 - Closed restaurants (`is_open` false, or outside `open_hours` in India) take no orders.
 - Only dishes in the user's city can be ordered.

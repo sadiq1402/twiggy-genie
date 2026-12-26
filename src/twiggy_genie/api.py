@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from twiggy_genie import auth
 from twiggy_genie.core import cart, catalog, orders
 from twiggy_genie.core.geo import CENTRES, LOCALITIES
-from twiggy_genie.core.rules import ALLERGENS, DIETS, normalize_allergens
+from twiggy_genie.core.rules import ALLERGENS, DIETS, Limits, normalize_allergens
 from twiggy_genie.core.schemas import CartView, Menu, OrderView, Preview, SearchQuery, SearchResult
 from twiggy_genie.db import Token, User
 from twiggy_genie.services import Services
@@ -22,6 +22,13 @@ router = APIRouter()
 SESSION_COOKIE = "session"
 SESSION_TTL = 7 * 24 * 3600
 EVAL_TTL = 30 * 24 * 3600
+CITY_ALIASES = {
+    "bangalore": "bengaluru",
+    "bombay": "mumbai",
+    "new delhi": "delhi",
+    "madras": "chennai",
+    "poona": "pune",
+}
 
 
 class ProfileFields(BaseModel):
@@ -33,8 +40,10 @@ class ProfileFields(BaseModel):
     @field_validator("city")
     @classmethod
     def known_city(cls, value: str) -> str:
+        wanted = value.strip().lower()
+        wanted = CITY_ALIASES.get(wanted, wanted)
         for city in CENTRES:
-            if city.lower() == value.strip().lower():
+            if city.lower() == wanted:
                 return city
         raise ValueError(f"city must be one of {', '.join(CENTRES)}")
 
@@ -164,8 +173,15 @@ async def web_user(request: Request, s: Db) -> User:
     return user
 
 
+async def streaming_user(request: Request, deps: Deps) -> User:
+    # a yield dependency would hold its database connection until the stream closes
+    async with deps.db.session() as s:
+        return await web_user(request, s)
+
+
 CurrentUser = Annotated[User, Depends(current_user)]
 WebUser = Annotated[User, Depends(web_user)]
+StreamingUser = Annotated[User, Depends(streaming_user)]
 
 
 async def _start_session(s: AsyncSession, deps: Services, response: Response, user: User) -> None:
@@ -208,12 +224,14 @@ async def signup(body: Signup, response: Response, s: Db, deps: Deps) -> Me:
 async def login(body: Credentials, request: Request, response: Response, s: Db, deps: Deps) -> Me:
     email = body.email.lower()
     limit: auth.RateLimit = request.app.state.login_limit
-    if not limit.allowed(email):
+    # keyed on the caller too, so strangers cannot lock someone else out
+    caller = f"{request.client.host if request.client else ''} {email}"
+    if not limit.allowed(caller):
         raise HTTPException(429, "Too many failed attempts. Try again in a few minutes.")
     user = await s.scalar(select(User).where(User.email == email))
     stored = user.password_hash if user else auth.DUMMY_HASH
     if not auth.verify_password(stored, body.password) or not user:
-        limit.record(email)
+        limit.record(caller)
         raise HTTPException(401, "Wrong email or password")
     await _start_session(s, deps, response, user)
     return Me.of(user)
@@ -248,7 +266,7 @@ async def me(user: CurrentUser) -> Me:
 @router.put("/api/profile")
 async def update_profile(body: Profile, user: WebUser, s: Db) -> Me:
     if body.city != user.city:
-        await cart.empty(s, await cart.get_cart(s, user))
+        await cart.discard(s, user)
     body.apply(user)
     s.add(user)
     await s.commit()
@@ -302,7 +320,10 @@ async def set_item(dish_id: str, body: Quantity, user: CurrentUser, s: Db) -> Ca
 
 
 @router.delete("/api/cart/limits")
-async def clear_limits(user: WebUser, s: Db) -> CartView:
+async def clear_limits(request: Request, user: WebUser, s: Db) -> CartView:
+    talk = request.app.state.conversations.get(user.id)
+    if talk:
+        talk.limits = Limits()
     return await cart.clear_limits(s, user)
 
 
@@ -332,7 +353,7 @@ async def cancel_order(order_id: str, user: CurrentUser, s: Db) -> OrderView:
 
 
 @router.get("/api/events")
-async def events(user: WebUser, deps: Deps) -> StreamingResponse:
+async def events(user: StreamingUser, deps: Deps) -> StreamingResponse:
     async def stream():
         queue = deps.events.subscribe(user.id)
         try:

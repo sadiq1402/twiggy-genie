@@ -13,6 +13,7 @@ from twiggy_genie.core.common import (
 )
 from twiggy_genie.core.errors import CommerceError
 from twiggy_genie.core.geo import eta_minutes
+from twiggy_genie.core.locks import per_user
 from twiggy_genie.core.rules import Limits, block_reason, is_open
 from twiggy_genie.core.schemas import CartLine, CartView
 from twiggy_genie.db import Cart, CartItem, Dish, Restaurant, User
@@ -26,16 +27,18 @@ async def cart_rows(s: AsyncSession, user: User) -> list[tuple[CartItem, Dish]]:
         .join(Dish, CartItem.dish_id == Dish.id)
         .where(CartItem.user_id == user.id)
         .order_by(CartItem.added_at, CartItem.dish_id)
+        .execution_options(populate_existing=True)
     )
     return [(item, dish) for item, dish in (await s.execute(stmt)).all()]
 
 
 async def empty(s: AsyncSession, cart: Cart) -> None:
+    # stated limits stay, so emptying and refilling a cart can never loosen them
     await s.execute(delete(CartItem).where(CartItem.user_id == cart.user_id))
     cart.restaurant_id = None
-    store_limits(cart, Limits())
 
 
+@per_user
 async def view(s: AsyncSession, user: User) -> CartView:
     cart = await get_cart(s, user)
     limits = limits_of(cart)
@@ -96,6 +99,7 @@ def _check_cap(total: int, limits: Limits) -> None:
         raise CommerceError("over_spend_cap", f"Total would be {total}, over the cap of {limits.max_total}")
 
 
+@per_user
 async def add(
     s: AsyncSession,
     user: User,
@@ -140,6 +144,13 @@ async def add(
     return await view(s, user)
 
 
+@per_user
+async def discard(s: AsyncSession, user: User) -> None:
+    await empty(s, await get_cart(s, user))
+    await s.commit()
+
+
+@per_user
 async def set_quantity(s: AsyncSession, user: User, dish_id: str, quantity: int) -> CartView:
     cart = await get_cart(s, user)
     limits = limits_of(cart)
@@ -165,11 +176,13 @@ async def set_quantity(s: AsyncSession, user: User, dish_id: str, quantity: int)
     return await view(s, user)
 
 
+@per_user
 async def add_limits(s: AsyncSession, user: User, limits: Limits) -> CartView:
     await tighten_cart(s, user, limits)
     return await view(s, user)
 
 
+@per_user
 async def clear_limits(s: AsyncSession, user: User) -> CartView:
     cart = await get_cart(s, user)
     store_limits(cart, Limits())

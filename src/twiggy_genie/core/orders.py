@@ -9,9 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from twiggy_genie.core import cart as carts
 from twiggy_genie.core.clock import IST, now_ist
-from twiggy_genie.core.common import get_cart, limits_of
+from twiggy_genie.core.common import get_cart, limits_of, store_limits
 from twiggy_genie.core.errors import CommerceError
-from twiggy_genie.core.rules import block_reason, is_open
+from twiggy_genie.core.locks import per_user
+from twiggy_genie.core.rules import Limits, block_reason, is_open
 from twiggy_genie.core.schemas import CartView, OrderLine, OrderView, Preview
 from twiggy_genie.db import Confirmation, Order, Restaurant, User
 
@@ -35,6 +36,8 @@ async def _check_cart(s: AsyncSession, user: User) -> CartView:
         raise CommerceError("restaurant_closed", f"{restaurant.name} is closed")
     limits = limits_of(await get_cart(s, user))
     for _, dish in await carts.cart_rows(s, user):
+        if dish.restaurant_id != view.restaurant_id:
+            raise CommerceError("other_restaurant", "The cart mixes restaurants. Remove one.")
         reason = block_reason(dish, user.diet, user.allergens, limits)
         if reason:
             raise CommerceError("blocked_dish", f"{dish.name} {reason}. Remove it first.")
@@ -43,8 +46,19 @@ async def _check_cart(s: AsyncSession, user: User) -> CartView:
     return view
 
 
+async def _expire_confirmations(s: AsyncSession, user: User) -> None:
+    await s.execute(
+        update(Confirmation)
+        .where(Confirmation.user_id == user.id, Confirmation.used_at.is_(None))
+        .values(expires_at=0)
+    )
+
+
+@per_user
 async def preview(s: AsyncSession, user: User) -> Preview:
     view = await _check_cart(s, user)
+    # only the newest preview can place, so one cart cannot become two orders
+    await _expire_confirmations(s, user)
     confirmation = Confirmation(
         id=f"cnf_{secrets.token_urlsafe(18)}",
         user_id=user.id,
@@ -65,6 +79,7 @@ async def preview(s: AsyncSession, user: User) -> Preview:
     )
 
 
+@per_user
 async def place(
     s: AsyncSession, user: User, confirmation_id: str, acknowledge_high_value: bool = False
 ) -> OrderView:
@@ -102,7 +117,10 @@ async def place(
         status=STATUSES[0],
     )
     s.add(order)
-    await carts.empty(s, await get_cart(s, user))
+    cart = await get_cart(s, user)
+    await carts.empty(s, cart)
+    store_limits(cart, Limits())
+    await _expire_confirmations(s, user)
     await s.commit()
     return await _view(s, order)
 

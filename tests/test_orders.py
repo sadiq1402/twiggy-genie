@@ -140,3 +140,27 @@ async def test_orders_are_per_user(session, make_user):
     assert await code_of(orders.track(session, other, order.id)) == "not_found"
     assert await code_of(orders.cancel(session, other, order.id)) == "not_found"
     assert await code_of(orders.track(session, other)) == "not_found"
+
+
+async def test_a_new_preview_voids_the_old_one(db, session, make_user):
+    user = await make_user()
+    first = await previewed(session, user)
+    second = await orders.preview(session, user)
+
+    async def attempt(cid):
+        async with db.session() as s:
+            return await orders.place(s, user, cid)
+
+    results = await asyncio.gather(
+        attempt(first.confirmation_id), attempt(second.confirmation_id), return_exceptions=True
+    )
+    assert sum(not isinstance(r, Exception) for r in results) == 1
+    assert len(await orders.history(session, user)) == 1
+
+
+async def test_placing_clears_stated_limits(session, make_user):
+    user = await make_user()
+    await cart.add(session, user, "D0001", 1, limits=Limits(max_total=900))
+    preview = await orders.preview(session, user)
+    await orders.place(session, user, preview.confirmation_id)
+    assert (await cart.view(session, user)).limits == Limits()
