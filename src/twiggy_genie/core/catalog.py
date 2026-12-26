@@ -24,12 +24,19 @@ CUISINES = (
 MEAL_WORDS = {"breakfast", "lunch", "dinner", "meal", "food", "snack", "snacks", "light"}
 
 
-def _why_empty(user: User, max_price: int, blocked: set[str], prices: list[int]) -> str:
+def _why_empty(user: User, max_price: int, blocked: set[str], prices: list[int], words: str) -> str:
     # without this a caller cannot tell an allergy apart from a missing cuisine
     if prices:
         return f"Nothing at or under ₹{max_price}. The cheapest matching dish costs ₹{min(prices)}."
     if blocked:
         return f"Every matching dish is ruled out: {'; '.join(sorted(blocked))}."
+    if words:
+        return (
+            f"No open restaurant in {user.city} has a dish matching '{words}'. If you search again without "
+            f"those words, what you find is a substitute: say no dish is listed as '{words}', name the "
+            "closest safe options and ask which the user wants before adding any. If the words only "
+            "described a dish (filling, sweet), just search without them."
+        )
     return (
         f"No open restaurant in {user.city} has a dish matching this search. "
         f"Cuisines: {', '.join(CUISINES)}. "
@@ -111,7 +118,7 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
         applied_limits=limits,
         max_price=max_price,
         warnings=allergy_warnings(user, limits)
-        + ([] if hits else [_why_empty(user, max_price, blocked, too_dear)]),
+        + ([] if hits else [_why_empty(user, max_price, blocked, too_dear, " ".join(_words(q.query)))]),
     )
 
 

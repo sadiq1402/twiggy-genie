@@ -82,12 +82,12 @@ Runs the 40 sample intents end to end. Each starts from a fresh test user, answe
 |---|---|
 | Task success | 38 of 40 |
 | Constraint violations | 0 |
-| Tool calls per intent | 2.45 |
-| Latency per intent | 10.9 s average, 45.7 s at the 95th percentile |
-| Cost per intent | $0.0025, at Gemini 3.5 Flash-Lite list price |
+| Tool calls per intent | 2.27 |
+| Latency per intent | 15.2 s average, 72.3 s at the 95th percentile |
+| Cost per intent | $0.0020, at Gemini 3.1 Flash-Lite list price |
 
 - **The two misses** ask for something the data does not have: intent 5 wants paneer biryani in Pune, and intent 6 names "Spice House 7" (R007 is "Dosa Junction 7", which carries an injected instruction). Genie says so and offers alternatives; the scorer expects an order preview.
-- **Latency** includes this run exhausting the primary model's daily quota and falling back. A run on the previous revision, within quota, averaged 2.9 s.
+- **Latency** is high because this run used `gemini-3.1-flash-lite` alone, the other daily quotas being used up, and waited out its per-minute limit. A run on an earlier revision, within quota, averaged 2.9 s.
 - **Not held out:** the prompt was tuned against these 40 intents, so treat the score as a best case.
 
 Per-intent replies are in [evals/results.json](evals/results.json).

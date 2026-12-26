@@ -94,7 +94,9 @@ def build_mcp(services: Services) -> MCPServer:
 
     @tool("Search open restaurants in the user's city. Returns only dishes the user can safely order.")
     async def search_restaurants(
-        query: Annotated[str | None, Field(description="Words in the dish or restaurant name")] = None,
+        query: Annotated[
+            str | None, Field(description="Dish, kind of dish or restaurant named by the user")
+        ] = None,
         cuisine: Annotated[str | None, Field(description=f"One of: {', '.join(CUISINES)}")] = None,
         veg_only: bool = False,
         max_price: Annotated[int | None, Field(description="Per dish. Defaults to the budget.")] = None,

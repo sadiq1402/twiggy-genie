@@ -214,3 +214,11 @@ async def test_meal_words_do_not_empty_a_search(session, make_user, query):
 async def test_an_unmatched_search_invites_a_broader_one(session, make_user):
     result = await catalog.search(session, await make_user(), SearchQuery(cuisine="Italian"))
     assert any("South Indian" in w and "fewer filters" in w for w in result.warnings)
+
+
+async def test_an_unmatched_dish_name_calls_other_results_substitutes(session, make_user):
+    user = await make_user(allergens=["dairy"])
+    result = await catalog.search(session, user, SearchQuery(query="curry", cuisine="North Indian"))
+    assert result.restaurants == []
+    warning = result.warnings[-1]
+    assert "'curry'" in warning and "substitute" in warning and "ask" in warning
