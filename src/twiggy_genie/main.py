@@ -1,0 +1,43 @@
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from twiggy_genie import api, auth
+from twiggy_genie.config import Settings, get_settings
+from twiggy_genie.core.errors import CommerceError
+from twiggy_genie.core.events import Events
+from twiggy_genie.core.simulator import Simulator
+from twiggy_genie.db import Database
+from twiggy_genie.seed import seed
+from twiggy_genie.services import Services
+
+STATUS = {"not_found": 404, "bad_quantity": 422}
+
+
+def create_app(settings: Settings | None = None, db: Database | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    db = db or Database(settings.database_url)
+    events = Events()
+    services = Services(settings, db, events, Simulator(db, events, settings.sim_step_seconds))
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        await db.create_all()
+        await seed(db, settings.data_dir)
+        await services.simulator.resume()
+        yield
+        await services.simulator.stop()
+        await db.dispose()
+
+    app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+    app.state.services = services
+    app.state.login_limit = auth.RateLimit(10, 300)
+    app.state.eval_limit = auth.RateLimit(120, 60)
+    app.include_router(api.router)
+
+    @app.exception_handler(CommerceError)
+    async def commerce_error(_: Request, error: CommerceError) -> JSONResponse:
+        return JSONResponse({"code": error.code, "message": error.message}, STATUS.get(error.code, 409))
+
+    return app
