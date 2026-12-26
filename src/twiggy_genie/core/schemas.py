@@ -76,3 +76,33 @@ class CartView(BaseModel):
     over_budget: bool
     high_value: bool
     warnings: list[str]
+
+
+class Preview(BaseModel):
+    confirmation_id: str
+    expires_in_seconds: int
+    cart: CartView
+    total: int
+    eta_minutes: int
+    address: str
+    high_value: bool
+    warnings: list[str]
+
+
+class OrderLine(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    unit_price: int
+
+
+class OrderView(BaseModel):
+    id: str
+    restaurant_id: str
+    restaurant_name: str
+    items: list[OrderLine]
+    total: int
+    status: str
+    eta_minutes: int
+    address: str
+    placed_at: str
