@@ -2,6 +2,8 @@
 
 Order food by saying what you want: "something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian". This repo holds a commerce backend, an MCP server any assistant can connect to, and Genie, a web agent that uses the same tools.
 
+**Live:** https://p01--twiggy-genie--vd7qcrv5rmh5.code.run (MCP at `/mcp`)
+
 One service serves everything:
 
 | Path | What |
@@ -14,6 +16,7 @@ One service serves everything:
 ## Get a test token
 
 ```sh
+BASE=https://p01--twiggy-genie--vd7qcrv5rmh5.code.run
 curl -X POST $BASE/api/eval/token -H 'content-type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -91,7 +94,7 @@ Per-intent replies are in [evals/results.json](evals/results.json).
 
 ## Deploy (Northflank and Neon)
 
-1. Create a Neon project and copy its connection string.
+1. Create a Neon project and copy its connection string with connection pooling off; the app pools its own connections.
 2. In Northflank, create a combined service from this repo with build type Dockerfile, and expose port 8000 over HTTP.
 3. Set `DATABASE_URL`, `GEMINI_API_KEY` and `PUBLIC_URL` (the service's public address).
 4. Check it with the test-token call above.
