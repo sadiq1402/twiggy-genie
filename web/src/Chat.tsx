@@ -111,6 +111,7 @@ export default function Chat({ me }: { me: Me }) {
     stopListening.current = listen(
       (text) => void send(text),
       () => setListening(false),
+      (problem) => setItems((list) => [...list, { kind: "notice", text: problem }]),
     );
   };
 
@@ -154,7 +155,7 @@ export default function Chat({ me }: { me: Me }) {
             }
             return (
               <p key={n} className={item.kind}>
-                {item.text}
+                {item.kind === "genie" ? formatted(item.text) : item.text}
               </p>
             );
           })}
@@ -194,6 +195,14 @@ export default function Chat({ me }: { me: Me }) {
       </aside>
     </div>
   );
+}
+
+// the model writes a little markdown: bold names and bulleted lists
+function formatted(text: string) {
+  return text
+    .replace(/^[ \t]*[*-][ \t]+/gm, "• ")
+    .split(/\*\*([^*\n]+)\*\*/)
+    .map((part, n) => (n % 2 ? <strong key={n}>{part}</strong> : part));
 }
 
 function Trace({ item }: { item: ToolItem }) {

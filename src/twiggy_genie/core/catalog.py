@@ -24,12 +24,19 @@ CUISINES = (
 MEAL_WORDS = {"breakfast", "lunch", "dinner", "meal", "food", "snack", "snacks", "light"}
 
 
-def _why_empty(user: User, max_price: int, blocked: set[str], prices: list[int], words: str) -> str:
+def _why_empty(
+    user: User, max_price: int, blocked: set[str], prices: list[int], words: str, narrowed: bool
+) -> str:
     # without this a caller cannot tell an allergy apart from a missing cuisine
     if prices:
         return f"Nothing at or under ₹{max_price}. The cheapest matching dish costs ₹{min(prices)}."
     if blocked:
         return f"Every matching dish is ruled out: {'; '.join(sorted(blocked))}."
+    if words and narrowed:
+        return (
+            f"'{words}' is listed in {user.city}, but not with these filters. Search again with query "
+            f"'{words}' alone before telling the user anything."
+        )
     if words:
         return (
             f"No open restaurant in {user.city} has a dish matching '{words}'. If you search again without "
@@ -48,10 +55,16 @@ def _words(query: str | None) -> list[str]:
     return [word for word in (query or "").lower().split() if word not in MEAL_WORDS]
 
 
-def _matches(q: SearchQuery, dish: Dish, restaurant: Restaurant, view: DishView) -> bool:
+def _named(q: SearchQuery, dish: Dish, restaurant: Restaurant) -> bool:
     haystack = f"{dish.name} {restaurant.name} {restaurant.cuisine}".lower()
+    return all(word in haystack for word in _words(q.query))
+
+
+def _matches(q: SearchQuery, dish: Dish, restaurant: Restaurant, view: DishView) -> bool:
+    cuisine = (q.cuisine or "").strip().lower()
     return (
-        all(word in haystack for word in _words(q.query))
+        not (cuisine and cuisine not in MEAL_WORDS and restaurant.cuisine.lower() != cuisine)
+        and not (q.min_rating is not None and restaurant.rating < q.min_rating)
         and not (q.veg_only and dish.veg_type != "veg")
         and not (q.min_spice is not None and dish.spice_level < q.min_spice)
         and not (q.max_spice is not None and dish.spice_level > q.max_spice)
@@ -73,23 +86,22 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
         .join(Restaurant, Dish.restaurant_id == Restaurant.id)
         .where(Restaurant.city == user.city)
     )
-    if q.cuisine and q.cuisine.strip().lower() not in MEAL_WORDS:
-        stmt = stmt.where(Restaurant.cuisine.ilike(q.cuisine.strip()))
-    if q.min_rating is not None:
-        stmt = stmt.where(Restaurant.rating >= q.min_rating)
-
     now = now_ist()
     found: dict[str, tuple[Restaurant, dict[str, DishView]]] = {}
     blocked: set[str] = set()
     too_dear: list[int] = []
+    narrowed = False
     for dish, restaurant in (await s.execute(stmt)).all():
-        if not is_open(restaurant, now):
+        if not is_open(restaurant, now) or not _named(q, dish, restaurant):
             continue
         view = dish_view(dish, user, restaurant, limits)
-        if not _matches(q, dish, restaurant, view):
-            continue
+        fits = _matches(q, dish, restaurant, view)
         if not view.orderable:
-            blocked.add(view.blocked_reason)
+            if fits:
+                blocked.add(view.blocked_reason)
+            continue
+        if not fits:
+            narrowed = True
             continue
         if dish.price > max_price:
             too_dear.append(dish.price)
@@ -118,7 +130,11 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
         applied_limits=limits,
         max_price=max_price,
         warnings=allergy_warnings(user, limits)
-        + ([] if hits else [_why_empty(user, max_price, blocked, too_dear, " ".join(_words(q.query)))]),
+        + (
+            []
+            if hits
+            else [_why_empty(user, max_price, blocked, too_dear, " ".join(_words(q.query)), narrowed)]
+        ),
     )
 
 

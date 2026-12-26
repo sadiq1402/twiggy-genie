@@ -13,6 +13,12 @@ One service serves everything:
 | `/api/...` | Commerce REST API |
 | `/api/eval/token` | Test users for automated tests |
 
+## Genie
+
+- Order in English or Hinglish; a Hinglish message gets a Hinglish reply.
+- Voice in and out: press **Speak**. This uses the browser's speech service, so use Google Chrome; plain Chromium has none.
+- "My usual" reorders from your history, and order status is pushed into the chat as it changes.
+
 ## Get a test token
 
 ```sh

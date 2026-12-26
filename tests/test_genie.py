@@ -139,3 +139,21 @@ async def test_a_stated_allergy_lasts_for_the_chat(app, db, make_user):
 async def test_genie_never_goes_silent(app, make_user):
     events = await run(app, ScriptedLLM(""), await make_user(), Conversation(), "a dessert under 150")
     assert "".join(e["delta"] for e in of(events, "text")).strip()
+
+
+async def test_a_hinglish_chat_is_answered_in_hinglish(app, make_user):
+    user, talk = await make_user(), Conversation()
+    llm = ScriptedLLM(ADD, PREVIEW, "Yeh raha.")
+    events = await run(app, llm, user, talk, "ek masala dosa chahiye")
+    assert "Reply in Hinglish" in llm.system
+    assert "haan" in of(events, "text")[-1]["delta"]
+    events = await run(app, ScriptedLLM(), user, talk, "haan")
+    assert "Order ho gaya" in of(events, "text")[-1]["delta"]
+
+
+async def test_an_english_chat_gets_no_language_note(app, make_user):
+    user, talk = await make_user(), Conversation()
+    llm = ScriptedLLM(ADD, PREVIEW, "Here is your dosa.")
+    events = await run(app, llm, user, talk, "a masala dosa")
+    assert "Reply in Hinglish" not in llm.system
+    assert of(events, "text")[-1]["delta"].strip() == "Reply yes to place this order."

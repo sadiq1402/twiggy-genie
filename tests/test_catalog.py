@@ -222,3 +222,12 @@ async def test_an_unmatched_dish_name_calls_other_results_substitutes(session, m
     assert result.restaurants == []
     warning = result.warnings[-1]
     assert "'curry'" in warning and "substitute" in warning and "ask" in warning
+
+
+async def test_a_listed_dish_hidden_by_another_filter_is_not_called_unlisted(session, make_user):
+    result = await catalog.search(
+        session, await make_user(), SearchQuery(query="chole bhature", cuisine="Street Food")
+    )
+    assert result.restaurants == []
+    warning = result.warnings[-1]
+    assert "is listed" in warning and "'chole bhature' alone" in warning and "substitute" not in warning

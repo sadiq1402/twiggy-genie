@@ -15,6 +15,7 @@ from twiggy_genie.core.rules import Limits
 from twiggy_genie.core.schemas import CartView, Preview
 from twiggy_genie.db import Token, User
 from twiggy_genie.genie.approval import is_approval
+from twiggy_genie.genie.language import is_hinglish
 from twiggy_genie.genie.limits_scan import scan_limits
 from twiggy_genie.genie.llm import ToolCall, ToolResult, ToolSpec
 from twiggy_genie.genie.prompt import system_prompt
@@ -25,7 +26,11 @@ log = logging.getLogger(__name__)
 MAX_STEPS = 8
 HIDDEN_TOOLS = {"place_order"}
 CART_TOOLS = {"add_to_cart", "update_cart_item"}
-NOTHING_TO_SAY = "I couldn't find anything that fits. Try another dish, cuisine or budget."
+NOTHING_TO_SAY = (
+    "I couldn't find anything that fits. Try another dish, cuisine or budget.",
+    "Is hisaab se kuch nahi mila. Koi aur dish, cuisine ya budget try karein.",
+)
+SAY_YES = ("Reply yes to place this order.", "Order karne ke liye 'haan' likhein.")
 
 
 @dataclass
@@ -33,9 +38,14 @@ class Conversation:
     history: list = field(default_factory=list)
     pending: Preview | None = None
     confirmed_amount: bool = False
+    hinglish: bool = False
     # an allergy or diet said once holds for the whole chat, even after an order clears the cart
     limits: Limits = field(default_factory=Limits)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+
+def _in(talk: Conversation, english: str, hinglish: str) -> str:
+    return hinglish if talk.hinglish else english
 
 
 def _cart_key(view: CartView) -> list:
@@ -53,6 +63,8 @@ class Genie:
             try:
                 async with self._mcp(user) as client:
                     approved = talk.pending is not None and is_approval(text)
+                    # a bare "yes" keeps the language of the chat it confirms
+                    talk.hinglish = is_hinglish(text) or (approved and talk.hinglish)
                     before = await self._view(user)
                     said = scan_limits(text)
                     talk.limits = talk.limits.tighten(said.model_copy(update={"max_total": None}))
@@ -100,9 +112,12 @@ class Genie:
         pending = talk.pending
         if pending.high_value and not talk.confirmed_amount:
             talk.confirmed_amount = True
-            yield self._say(
-                talk, text, f"This order is ₹{pending.total}, above ₹2,000. Reply yes once more to place it."
+            ask = _in(
+                talk,
+                f"This order is ₹{pending.total}, above ₹2,000. Reply yes once more to place it.",
+                f"Order ₹{pending.total} ka hai, ₹2,000 se zyada. Ek baar aur haan likhein.",
             )
+            yield self._say(talk, text, ask)
             return
         talk.pending = None
         results: list[ToolResult] = []
@@ -113,20 +128,25 @@ class Genie:
         if placed.ok:
             order = placed.content
             yield {"type": "order", "order": order}
-            yield self._say(
+            name, total, eta = order["restaurant_name"], order["total"], order["eta_minutes"]
+            done = _in(
                 talk,
-                text,
-                f"Ordered from {order['restaurant_name']}: ₹{order['total']}, "
-                f"arriving in about {order['eta_minutes']} minutes.",
+                f"Ordered from {name}: ₹{total}, arriving in about {eta} minutes.",
+                f"Order ho gaya: {name} se ₹{total}, lagbhag {eta} minute mein pahunchega.",
             )
+            yield self._say(talk, text, done)
             return
         # the preview is stale, so show a fresh one and ask again
         async for event in self._preview(client, talk):
             yield event
         message = (
-            "That preview was no longer valid, so here is a new one. Reply yes to place it."
+            _in(
+                talk,
+                "That preview was no longer valid, so here is a new one. Reply yes to place it.",
+                "Purana preview valid nahi tha, yeh naya hai. Place karne ke liye haan likhein.",
+            )
             if talk.pending
-            else f"I could not place the order. {placed.content}"
+            else _in(talk, "I could not place the order.", "Order place nahi ho paya.") + f" {placed.content}"
         )
         yield self._say(talk, text, message)
 
@@ -161,7 +181,7 @@ class Genie:
             past = await orders.history(s, user, limit=3)
         preview, said = None, False
         for _ in range(MAX_STEPS):
-            system = system_prompt(user, await self._view(user), past)
+            system = system_prompt(user, await self._view(user), past, talk.hinglish)
             turn = None
             async for item in self.llm.stream(system, history, tools):
                 if isinstance(item, str):
@@ -196,6 +216,6 @@ class Genie:
             async for event in self._preview(client, talk):
                 yield event
         if talk.pending:
-            yield {"type": "text", "delta": "\n\nReply yes to place this order."}
+            yield {"type": "text", "delta": "\n\n" + _in(talk, *SAY_YES)}
         elif not said:
-            yield {"type": "text", "delta": NOTHING_TO_SAY}
+            yield {"type": "text", "delta": _in(talk, *NOTHING_TO_SAY)}
