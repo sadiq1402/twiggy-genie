@@ -10,6 +10,8 @@ from twiggy_genie.core.errors import CommerceError
 from twiggy_genie.core.events import Events
 from twiggy_genie.core.simulator import Simulator
 from twiggy_genie.db import Database
+from twiggy_genie.genie import routes as genie_routes
+from twiggy_genie.genie.llm import GeminiLLM
 from twiggy_genie.mcp_server import build_mcp, mcp_app
 from twiggy_genie.seed import seed
 from twiggy_genie.services import Services
@@ -40,7 +42,11 @@ def create_app(settings: Settings | None = None, db: Database | None = None) -> 
     app.state.services = services
     app.state.login_limit = auth.RateLimit(10, 300)
     app.state.eval_limit = auth.RateLimit(120, 60)
+    key = settings.gemini_api_key
+    app.state.llm = GeminiLLM(key, settings.gemini_model) if key else None
+    app.state.conversations = {}
     app.include_router(api.router)
+    app.include_router(genie_routes.router)
     app.router.routes.append(Route("/mcp", endpoint=mcp_endpoint))
 
     @app.exception_handler(CommerceError)
