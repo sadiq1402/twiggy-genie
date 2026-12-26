@@ -49,3 +49,13 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 def eta_minutes(prep_minutes: int, distance_km: float) -> int:
     return prep_minutes + math.ceil(distance_km / SPEED_KMPH * 60)
+
+
+CENTRES = {
+    "Bengaluru": (12.968, 77.5871),
+    "Mumbai": (19.059, 72.8782),
+    "Delhi": (28.6225, 77.2146),
+    "Hyderabad": (17.3892, 78.4804),
+    "Chennai": (13.0689, 80.2747),
+    "Pune": (18.5116, 73.8745),
+}

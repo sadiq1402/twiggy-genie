@@ -101,8 +101,14 @@ def test_eta_adds_travel_at_20_kmph_rounded_up():
 
 
 def test_localities_are_inside_their_city():
-    centres = {"Bengaluru": (12.968, 77.587), "Mumbai": (19.059, 72.878), "Delhi": (28.6225, 77.2146),
-               "Hyderabad": (17.389, 78.480), "Chennai": (13.069, 80.275), "Pune": (18.512, 73.875)}
+    centres = {
+        "Bengaluru": (12.968, 77.587),
+        "Mumbai": (19.059, 72.878),
+        "Delhi": (28.6225, 77.2146),
+        "Hyderabad": (17.389, 78.480),
+        "Chennai": (13.069, 80.275),
+        "Pune": (18.512, 73.875),
+    }
     assert set(LOCALITIES) == set(centres)
     for city, places in LOCALITIES.items():
         assert places
