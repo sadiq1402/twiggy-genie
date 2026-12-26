@@ -6,13 +6,18 @@ import pytest
 import pytest_asyncio
 
 from twiggy_genie.core.geo import CENTRES
-from twiggy_genie.db import Database, User
+from twiggy_genie.db import Base, Database, User
 from twiggy_genie.seed import seed
 
 
 @pytest_asyncio.fixture
 async def db(tmp_path):
-    database = Database(f"sqlite+aiosqlite:///{tmp_path}/test.db")
+    # set TEST_DATABASE_URL to run the suite against a throwaway Postgres
+    server = os.environ.get("TEST_DATABASE_URL")
+    database = Database(server or f"sqlite+aiosqlite:///{tmp_path}/test.db")
+    if server:
+        async with database.engine.begin() as conn:
+            await conn.run_sync(Base.metadata.drop_all)
     await database.create_all()
     await seed(database)
     yield database
