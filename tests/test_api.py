@@ -132,3 +132,10 @@ async def test_search_and_menu(client):
     assert found["restaurants"]
     menu = (await client.get("/api/restaurants/R001/menu")).json()
     assert len(menu["dishes"]) == 25
+
+
+async def test_suggestions_need_sign_in_and_name_the_meal(client):
+    assert (await client.get("/api/suggestions")).status_code == 401
+    await signup(client)
+    found = (await client.get("/api/suggestions")).json()
+    assert found["label"] == "Lunch time" and found["dishes"]

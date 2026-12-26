@@ -10,10 +10,19 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from twiggy_genie import auth
-from twiggy_genie.core import cart, catalog, orders
+from twiggy_genie.core import cart, catalog, orders, suggest
+from twiggy_genie.core.clock import now_ist
 from twiggy_genie.core.geo import CENTRES, LOCALITIES
 from twiggy_genie.core.rules import ALLERGENS, DIETS, Limits, normalize_allergens
-from twiggy_genie.core.schemas import CartView, Menu, OrderView, Preview, SearchQuery, SearchResult
+from twiggy_genie.core.schemas import (
+    CartView,
+    Menu,
+    OrderView,
+    Preview,
+    SearchQuery,
+    SearchResult,
+    Suggestions,
+)
 from twiggy_genie.db import Token, User
 from twiggy_genie.services import Services
 
@@ -302,6 +311,11 @@ async def search_restaurants(q: Annotated[SearchFilters, Query()], user: Current
 @router.get("/api/restaurants/{restaurant_id}/menu")
 async def get_menu(restaurant_id: str, user: CurrentUser, s: Db) -> Menu:
     return await catalog.menu(s, user, restaurant_id)
+
+
+@router.get("/api/suggestions")
+async def suggestions(user: CurrentUser, s: Db) -> Suggestions:
+    return await suggest.suggestions(s, user, now_ist())
 
 
 @router.get("/api/cart")

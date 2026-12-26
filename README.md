@@ -18,6 +18,7 @@ One service serves everything:
 - Order in English or Hinglish; a Hinglish message gets a Hinglish reply.
 - Voice in and out: press **Speak**. This uses the browser's speech service, so use Google Chrome; plain Chromium has none.
 - "My usual" reorders from your history, and order status is pushed into the chat as it changes.
+- The start screen suggests dishes that suit the time of day in India: open now, within your diet, allergies and budget.
 
 ## Get a test token
 

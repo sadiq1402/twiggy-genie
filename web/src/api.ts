@@ -31,6 +31,12 @@ export type Cart = {
   warnings: string[];
 };
 
+export type Suggestions = {
+  label: string;
+  dishes: { dish_id: string; name: string; restaurant_name: string; price: number; eta_minutes: number }[];
+  warnings: string[];
+};
+
 export type Preview = {
   confirmation_id: string;
   total: number;

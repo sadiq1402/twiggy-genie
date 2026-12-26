@@ -1,5 +1,15 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { api, type Cart, chat, type ChatEvent, type Me, type Order, type Preview, rupees } from "./api";
+import {
+  api,
+  type Cart,
+  chat,
+  type ChatEvent,
+  type Me,
+  type Order,
+  type Preview,
+  rupees,
+  type Suggestions,
+} from "./api";
 import FoodMark from "./FoodMark";
 import { canListen, listen, speak } from "./speech";
 import Ticket, { STATUS_LABELS, Tracking } from "./Ticket";
@@ -26,6 +36,7 @@ export default function Chat({ me }: { me: Me }) {
   const [order, setOrder] = useState<Order | null>(null);
   const [listening, setListening] = useState(false);
   const [aloud, setAloud] = useState(false);
+  const [now, setNow] = useState<Suggestions | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const stopListening = useRef<() => void>(() => {});
@@ -51,6 +62,12 @@ export default function Chat({ me }: { me: Me }) {
     // newer browsers return a promise here, which React would try to call as a cleanup
     end.current?.scrollIntoView({ block: "nearest" });
   }, [items]);
+
+  // fetched each time the chat is empty, so the meal and opening hours are current
+  const fresh = items.length === 0;
+  useEffect(() => {
+    if (fresh) void api<Suggestions>("/api/suggestions").then(setNow).catch(() => setNow(null));
+  }, [fresh, me]);
 
   const send = async (text: string, approving = false) => {
     if (!text.trim() || busy) return;
@@ -130,6 +147,24 @@ export default function Chat({ me }: { me: Me }) {
             <div className="start">
               <h1>What are you hungry for{me.name ? `, ${me.name.split(" ")[0]}` : ""}?</h1>
               <p>Say the dish, the mood or the limit. Nothing is ordered until you say yes.</p>
+              {now && now.dishes.length > 0 && (
+                <>
+                  <h2>{now.label}. Open now and within your profile:</h2>
+                  {now.warnings.map((w) => (
+                    <p key={w} className="warning">
+                      {w}
+                    </p>
+                  ))}
+                  <div className="examples">
+                    {now.dishes.map((d) => (
+                      <button key={d.dish_id} onClick={() => send(`Order ${d.name} from ${d.restaurant_name}`)}>
+                        {d.name} from {d.restaurant_name}, {rupees(d.price)}
+                      </button>
+                    ))}
+                  </div>
+                  <h2>Or just say it:</h2>
+                </>
+              )}
               <div className="examples">
                 {EXAMPLES.map((e) => (
                   <button key={e} onClick={() => send(e)}>

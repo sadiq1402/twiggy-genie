@@ -51,6 +51,20 @@ class SearchResult(BaseModel):
     warnings: list[str]
 
 
+class Suggestion(BaseModel):
+    dish_id: str
+    name: str
+    restaurant_name: str
+    price: int
+    eta_minutes: int
+
+
+class Suggestions(BaseModel):
+    label: str
+    dishes: list[Suggestion]
+    warnings: list[str]
+
+
 class Menu(BaseModel):
     restaurant_id: str
     name: str

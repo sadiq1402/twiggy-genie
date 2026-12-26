@@ -70,6 +70,7 @@ input, select { background: var(--paper); border: 1px solid var(--line); border-
 .scroll > .genie { align-self: flex-start; background: var(--paper); padding: 0.6rem 0.9rem; border-radius: 12px 12px 12px 2px; }
 .scroll > .notice, .working { align-self: center; color: var(--muted); font-size: 0.9rem; }
 .start { margin: auto 0; }
+.start h2 { font-size: 1rem; margin: 1.5rem 0 0; }
 .examples { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 
 .trace { align-self: flex-start; max-width: 100%; font-size: 0.85rem; color: var(--muted); }
