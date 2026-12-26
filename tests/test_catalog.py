@@ -200,3 +200,17 @@ async def test_an_empty_search_says_why(session, make_user, profile, query, expe
     result = await catalog.search(session, await make_user(**profile), query)
     assert result.restaurants == []
     assert any(expected in w.lower() for w in result.warnings)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [SearchQuery(query="dinner"), SearchQuery(cuisine="lunch"), SearchQuery(query="light meal")],
+)
+async def test_meal_words_do_not_empty_a_search(session, make_user, query):
+    result = await catalog.search(session, await make_user(diet="jain"), query)
+    assert result.restaurants
+
+
+async def test_an_unmatched_search_invites_a_broader_one(session, make_user):
+    result = await catalog.search(session, await make_user(), SearchQuery(cuisine="Italian"))
+    assert any("South Indian" in w and "fewer filters" in w for w in result.warnings)

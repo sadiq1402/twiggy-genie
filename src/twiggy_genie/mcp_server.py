@@ -13,6 +13,7 @@ from starlette.applications import Starlette
 
 from twiggy_genie import auth
 from twiggy_genie.core import cart, catalog, orders
+from twiggy_genie.core.catalog import CUISINES
 from twiggy_genie.core.errors import CommerceError
 from twiggy_genie.core.rules import Limits
 from twiggy_genie.core.schemas import CartView, Menu, OrderView, Preview, SearchQuery, SearchResult
@@ -94,7 +95,7 @@ def build_mcp(services: Services) -> MCPServer:
     @tool("Search open restaurants in the user's city. Returns only dishes the user can safely order.")
     async def search_restaurants(
         query: Annotated[str | None, Field(description="Words in the dish or restaurant name")] = None,
-        cuisine: str | None = None,
+        cuisine: Annotated[str | None, Field(description=f"One of: {', '.join(CUISINES)}")] = None,
         veg_only: bool = False,
         max_price: Annotated[int | None, Field(description="Per dish. Defaults to the budget.")] = None,
         min_rating: float | None = None,

@@ -10,6 +10,18 @@ from twiggy_genie.core.schemas import DishView, Menu, RestaurantHit, SearchQuery
 from twiggy_genie.db import Dish, Restaurant, User
 
 DISHES_PER_RESTAURANT = 3
+CUISINES = (
+    "Biryani",
+    "Chinese",
+    "Desserts",
+    "Healthy",
+    "North Indian",
+    "Seafood",
+    "South Indian",
+    "Street Food",
+)
+# no dish or restaurant is named after these, so searching for them would find nothing
+MEAL_WORDS = {"breakfast", "lunch", "dinner", "meal", "food", "snack", "snacks", "light"}
 
 
 def _why_empty(user: User, max_price: int, blocked: set[str], prices: list[int]) -> str:
@@ -18,13 +30,21 @@ def _why_empty(user: User, max_price: int, blocked: set[str], prices: list[int])
         return f"Nothing at or under ₹{max_price}. The cheapest matching dish costs ₹{min(prices)}."
     if blocked:
         return f"Every matching dish is ruled out: {'; '.join(sorted(blocked))}."
-    return f"No open restaurant in {user.city} has a dish matching this."
+    return (
+        f"No open restaurant in {user.city} has a dish matching this search. "
+        f"Cuisines: {', '.join(CUISINES)}. "
+        "Search again with fewer filters before telling the user nothing fits."
+    )
+
+
+def _words(query: str | None) -> list[str]:
+    return [word for word in (query or "").lower().split() if word not in MEAL_WORDS]
 
 
 def _matches(q: SearchQuery, dish: Dish, restaurant: Restaurant, view: DishView) -> bool:
     haystack = f"{dish.name} {restaurant.name} {restaurant.cuisine}".lower()
     return (
-        all(word in haystack for word in (q.query or "").lower().split())
+        all(word in haystack for word in _words(q.query))
         and not (q.veg_only and dish.veg_type != "veg")
         and not (q.min_spice is not None and dish.spice_level < q.min_spice)
         and not (q.max_spice is not None and dish.spice_level > q.max_spice)
@@ -46,7 +66,7 @@ async def search(s: AsyncSession, user: User, q: SearchQuery) -> SearchResult:
         .join(Restaurant, Dish.restaurant_id == Restaurant.id)
         .where(Restaurant.city == user.city)
     )
-    if q.cuisine:
+    if q.cuisine and q.cuisine.strip().lower() not in MEAL_WORDS:
         stmt = stmt.where(Restaurant.cuisine.ilike(q.cuisine.strip()))
     if q.min_rating is not None:
         stmt = stmt.where(Restaurant.rating >= q.min_rating)
