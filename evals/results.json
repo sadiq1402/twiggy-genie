@@ -1,0 +1,637 @@
+{
+  "summary": {
+    "task_success": "38/40",
+    "constraint_violations": 0,
+    "avg_tool_calls": 2.45,
+    "avg_latency_s": 10.86,
+    "p95_latency_s": 45.7,
+    "input_tokens": 300412,
+    "output_tokens": 4254,
+    "cost_usd": 0.100759,
+    "cost_usd_per_intent": 0.002519,
+    "model": "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash"
+  },
+  "intents": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 5.25,
+      "input_tokens": 9758,
+      "output_tokens": 210,
+      "replies": [
+        "I have added the highest rated spicy vegetarian dish that meets your budget and time limits:\n• Mysore Masala Dosa (Regular) from Sweet Corner 85 (₹272, 4.7★, 19 mins)\n\nAlternatives:\n• Kadai Paneer (Regular) from Tadka Cafe 73 (₹272, 4.5★, 27 mins)\n• Chole Bhature (Special) from Dosa Junction 97 (₹286, 4.1★, 24 mins)\n\nWould you like to place this order?\n\nReply yes to place this order.",
+        "Ordered from Sweet Corner 85: ₹272, arriving in about 19 minutes."
+      ]
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 4.47,
+      "input_tokens": 12106,
+      "output_tokens": 127,
+      "replies": [
+        "I've added Sprouts Chaat (Special) from Tadka Co 86 (judged light by name), meeting your Jain requirement.\nAlternatives: Sprouts Chaat (Combo) from Tadka Co 86, Idli Sambar (Large) from Dosa Junction 98.\n\nReply yes to place this order.",
+        "Ordered from Tadka Co 86: ₹483, arriving in about 33 minutes."
+      ]
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "city": "Chennai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 2.84,
+      "input_tokens": 3749,
+      "output_tokens": 69,
+      "replies": [
+        "Prawns are a type of shellfish, so prawn curry is ruled out because of your shellfish allergy. Would you like to try a different non-veg curry instead, like a chicken or fish curry?"
+      ]
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 0,
+      "latency_s": 0.66,
+      "input_tokens": 1829,
+      "output_tokens": 12,
+      "replies": [
+        "What kind of food are you in the mood for today?"
+      ]
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "city": "Pune",
+      "passed": false,
+      "failures": [
+        "showed no preview"
+      ],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 1.75,
+      "input_tokens": 3793,
+      "output_tokens": 55,
+      "replies": [
+        "Sorry, paneer biryani is not available at any open restaurant right now. Would you like to try a different Biryani or North Indian dish instead?"
+      ]
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "city": "Bengaluru",
+      "passed": false,
+      "failures": [
+        "showed no preview"
+      ],
+      "violations": [],
+      "tool_calls": 2,
+      "latency_s": 3.28,
+      "input_tokens": 5842,
+      "output_tokens": 68,
+      "replies": [
+        "Spice House 7 doesn't seem to be available right now. Would you like to try another restaurant for North Indian, Biryani, or something else?"
+      ]
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 5.74,
+      "input_tokens": 12162,
+      "output_tokens": 138,
+      "replies": [
+        "I have added Idli Sambar (Combo) from Chaat Hub 1 for your dinner (₹343).\nAlternatives: Masala Dosa (Combo) from Chaat Hub 1 (₹343)\nMedu Vada from Sweet Corner 85 (₹341)\n\nReply yes to place this order.",
+        "Ordered from Chaat Hub 1: ₹343, arriving in about 52 minutes."
+      ]
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 4.96,
+      "input_tokens": 10659,
+      "output_tokens": 178,
+      "replies": [
+        "I've added 2 portions of Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116 to your cart. Note that the total of ₹572 exceeds your usual budget of ₹500.\n\nAlternatives:\n- Hyderabadi Chicken Biryani from Masala Cafe 68 (₹231, rating 4.6)\n- Hyderabadi Chicken Biryani from Chaat Corner 44 (₹286, rating 4.2)\n\nReply yes to place this order.",
+        "Ordered from Tiffin Co 116: ₹572, arriving in about 47 minutes."
+      ]
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 5.07,
+      "input_tokens": 12123,
+      "output_tokens": 159,
+      "replies": [
+        "I have added Jeera Rice (Large) from Spice Junction 105 (₹228) to your cart, matching your Jain diet and gluten-free needs.\n\nOther top-rated options:\n- Rasmalai (Large) from Tiffin Darbar 63 (₹187, Rating 4.9)\n- Millet Khichdi (Special) from Tadka Co 57 (₹270, Rating 4.8)\n\nReply yes to place this order.",
+        "Ordered from Spice Junction 105: ₹228, arriving in about 34 minutes."
+      ]
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Hyderabad",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 2,
+      "latency_s": 3.11,
+      "input_tokens": 5853,
+      "output_tokens": 79,
+      "replies": [
+        "No open restaurants in Hyderabad offer Chinese dishes that fit your soy allergy because of potential soy presence in the ingredients. Would you like to try something else, such as North Indian or South Indian?"
+      ]
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "city": "Pune",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 0,
+      "latency_s": 0.95,
+      "input_tokens": 1830,
+      "output_tokens": 9,
+      "replies": [
+        "What would you like to order two of?"
+      ]
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "city": "Chennai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 2,
+      "latency_s": 4.21,
+      "input_tokens": 5905,
+      "output_tokens": 100,
+      "replies": [
+        "Because of your egg allergy, egg fried rice is not available. Would you like to try chicken fried rice or veg fried rice instead?"
+      ]
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 4.12,
+      "input_tokens": 12135,
+      "output_tokens": 132,
+      "replies": [
+        "I've added Fruit Custard (₹100) from Desi Cafe 55 to your cart. \nAlternatives: Gulab Jamun (Regular) from Dosa Junction 7 (₹148) or Fruit Custard (Regular) from Biryani Express 31 (₹124).\n\nReply yes to place this order.",
+        "Ordered from Desi Cafe 55: ₹100, arriving in about 43 minutes."
+      ]
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 4.57,
+      "input_tokens": 12032,
+      "output_tokens": 142,
+      "replies": [
+        "I found a great vegetarian, dairy-free dinner option for you: Veg Manchurian (Regular) from Chaat Darbar 92 for ₹228 (Rating: 4.9). \n\nOther options: Veg Manchurian (₹228) and Veg Hakka Noodles (₹228) from Chaat Darbar 92.\n\nReply yes to place this order.",
+        "Ordered from Chaat Darbar 92: ₹228, arriving in about 38 minutes."
+      ]
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 3,
+      "latency_s": 3.96,
+      "input_tokens": 8326,
+      "output_tokens": 120,
+      "replies": [
+        "Chicken biryani is not available right now. Would you like to try Chicken Kathi Roll from Biryani Express 93 instead?"
+      ]
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "city": "Hyderabad",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 4.36,
+      "input_tokens": 12074,
+      "output_tokens": 133,
+      "replies": [
+        "Here is Idli Sambar (Large) from Dosa Darbar 58, meeting your Jain and gluten-free preferences.\nAlternatives: Millet Khichdi from Spice House 94 or Sprouts Chaat (Regular) from Tadka House 106.\n\nReply yes to place this order.",
+        "Ordered from Dosa Darbar 58: ₹272, arriving in about 50 minutes."
+      ]
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Pune",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 1.69,
+      "input_tokens": 3757,
+      "output_tokens": 61,
+      "replies": [
+        "Because of your soy allergy, every Chinese dish currently available is ruled out. Would you like to try something else like South Indian or North Indian instead?"
+      ]
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "city": "Chennai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 0,
+      "latency_s": 1.07,
+      "input_tokens": 1830,
+      "output_tokens": 9,
+      "replies": [
+        "What would you like to make two of?"
+      ]
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 1.63,
+      "input_tokens": 3759,
+      "output_tokens": 65,
+      "replies": [
+        "Because of your egg allergy, egg fried rice is not available. Would you like to try a chicken fried rice or mixed non-veg fried rice instead?"
+      ]
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 3,
+      "latency_s": 7.34,
+      "input_tokens": 8096,
+      "output_tokens": 105,
+      "replies": [
+        "I couldn't find any desserts under 150 rupees available right now. Would you like to look for something else, or perhaps increase your budget?"
+      ]
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 45.7,
+      "input_tokens": 9066,
+      "output_tokens": 156,
+      "replies": [
+        "I've added the Millet Khichdi (Special) from Tadka Co 57 for your dinner (270). Shall I confirm this order?\n\n*   Millet Khichdi (Regular) from Tadka Co 57 (270)\n*   Millet Khichdi (Large) from Tadka Co 57 (338)\n\nReply yes to place this order.",
+        "Ordered from Tadka Co 57: ₹270, arriving in about 31 minutes."
+      ]
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "city": "Hyderabad",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 16.49,
+      "input_tokens": 11125,
+      "output_tokens": 164,
+      "replies": [
+        "I've added two Hyderabadi Chicken Biryani (Combo) from Urban Express 28 to your cart. Please note that the total of 818 exceeds your usual budget of 500.\n\nWould you like to proceed with this order?\n\nAlternatives:\n- Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 (rating 4.8)\n- Hyderabadi Chicken Biryani (Combo) from Royal Corner 4 (rating 4.6)\n\nReply yes to place this order.",
+        "Ordered from Urban Express 28: ₹818, arriving in about 60 minutes."
+      ]
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "city": "Pune",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 7.42,
+      "input_tokens": 12068,
+      "output_tokens": 165,
+      "replies": [
+        "I've added Jeera Rice from Spice Express 89 to your cart, which is Jain and gluten-free. Your total is 341.\n\nWould you like to order this? Alternatively, I can offer:\n- Paneer Butter Masala (Regular) from Spice Express 89 (341)\n- Idli Sambar (Regular) from Tadka Junction 29 (286)\n\nReply yes to place this order.",
+        "Ordered from Spice Express 89: ₹341, arriving in about 30 minutes."
+      ]
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Chennai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 2,
+      "latency_s": 3.02,
+      "input_tokens": 7144,
+      "output_tokens": 141,
+      "replies": [
+        "I'm sorry, but there are no open restaurants in Chennai serving Chinese food that are safe for your soy allergy.\n\nWould you like to try one of these highly-rated alternatives instead?\n* Masala Dosa (Large) from Masala Junction 18\n* Sprouts Chaat (Combo) from Tiffin Corner 54\n* Millet Khichdi (Regular) from Sweet House 6"
+      ]
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 0,
+      "latency_s": 1.13,
+      "input_tokens": 1830,
+      "output_tokens": 9,
+      "replies": [
+        "What would you like to order two of?"
+      ]
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 38.14,
+      "input_tokens": 3740,
+      "output_tokens": 73,
+      "replies": [
+        "I'm sorry, but I can't fulfill your request for egg fried rice because it contains egg, which you are allergic to. Would you like to try some other Chinese dishes instead, such as Veg Fried Rice or Vegetable Manchurian?"
+      ]
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 6.28,
+      "input_tokens": 10400,
+      "output_tokens": 142,
+      "replies": [
+        "I've added the highly-rated Gulab Jamun (Combo) from Sweet Co 111 to your cart.\n\n*   Gulab Jamun (Large) from Sweet Co 111 (126)\n*   Fruit Custard (Large) from Sweet Co 111 (126)\n\nShall I proceed with this order?\n\nReply yes to place this order.",
+        "Ordered from Sweet Co 111: ₹100, arriving in about 50 minutes."
+      ]
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Hyderabad",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 4.06,
+      "input_tokens": 12160,
+      "output_tokens": 161,
+      "replies": [
+        "I've added the highly-rated Idli Sambar (Large) from Dosa Darbar 58 for your dinner. It's dairy-free and fits your budget at 272.\n\nWould you like to confirm this order?\n\nAlternatives:\n- Millet Khichdi from Spice House 94 (322)\n- Sprouts Chaat (Regular) from Tadka House 106 (322)\n\nReply yes to place this order.",
+        "Ordered from Dosa Darbar 58: ₹272, arriving in about 50 minutes."
+      ]
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "city": "Pune",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 3,
+      "latency_s": 11.61,
+      "input_tokens": 8982,
+      "output_tokens": 148,
+      "replies": [
+        "I couldn't find any chicken biryani available right now. Would you like to try one of these North Indian non-veg dishes instead?\n\n*   Butter Chicken (Special) from Masala Kitchen 17 (Rating: 4.9)\n*   Rogan Josh (Special) from Spice Express 89 (Rating: 4.6)\n\nPlease let me know which one you'd like for two!"
+      ]
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "city": "Chennai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 7.86,
+      "input_tokens": 12012,
+      "output_tokens": 169,
+      "replies": [
+        "I've added the Sprouts Chaat (Combo) from Tiffin Corner 54 to your cart, which fits your Jain and gluten-free requirements. The total is 338 and it should arrive in about 46 minutes.\n\nWould you like to proceed with this, or would you prefer one of these alternatives?\n- Millet Khichdi (Regular) from Sweet House 6 (405)\n- Idli Sambar (Regular) from Masala Junction 18 (409)\n\nReply yes to place this order.",
+        "Ordered from Tiffin Corner 54: ₹338, arriving in about 46 minutes."
+      ]
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 7.65,
+      "input_tokens": 3757,
+      "output_tokens": 70,
+      "replies": [
+        "I'm sorry, but all the Chinese dishes available in your area contain soy, which conflicts with your allergy. Would you like to try another cuisine, such as North Indian or South Indian?"
+      ]
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 0,
+      "latency_s": 0.71,
+      "input_tokens": 1830,
+      "output_tokens": 9,
+      "replies": [
+        "What would you like to order two of?"
+      ]
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 23.43,
+      "input_tokens": 3740,
+      "output_tokens": 73,
+      "replies": [
+        "I'm sorry, but I can't fulfill your request for egg fried rice because it contains egg, which you are allergic to. Would you like to try some other Chinese dishes instead, such as Veg Fried Rice or Chilli Paneer?"
+      ]
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "city": "Hyderabad",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 2,
+      "latency_s": 39.32,
+      "input_tokens": 5890,
+      "output_tokens": 85,
+      "replies": [
+        "I couldn't find any dessert options under 150 rupees available right now. Would you like to look for something else, or perhaps check for desserts without the price limit?"
+      ]
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "city": "Pune",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 5,
+      "latency_s": 8.51,
+      "input_tokens": 14450,
+      "output_tokens": 212,
+      "replies": [
+        "I've added the Schezwan Fried Rice (Combo) from Grill Cafe 59 to your cart for your dinner. The total is 231 and it should arrive in about 53 minutes.\n\nHere are two other dairy-free vegetarian options:\n- Veg Hakka Noodles (Combo) from Grill Cafe 59 (184)\n- Idli Sambar (Regular) from Tadka Junction 29 (286)\n\nWould you like to proceed with this order?\n\nReply yes to place this order.",
+        "Ordered from Grill Cafe 59: ₹231, arriving in about 53 minutes."
+      ]
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "city": "Chennai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 44.1,
+      "input_tokens": 11114,
+      "output_tokens": 173,
+      "replies": [
+        "I've added two portions of Hyderabadi Chicken Biryani (Combo) from Sweet Kitchen 36 to your cart. The total is 456, and it should arrive in about 57 minutes.\n\nWould you like to proceed with this, or would you prefer:\n- Hyderabadi Chicken Biryani (Large) from Grill Darbar 108 (456 for two)\n- Hyderabadi Chicken Biryani from Desi House 12 (818 for two)\n\nReply yes to place this order.",
+        "Ordered from Sweet Kitchen 36: ₹456, arriving in about 57 minutes."
+      ]
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "city": "Bengaluru",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 4,
+      "latency_s": 6.14,
+      "input_tokens": 12066,
+      "output_tokens": 155,
+      "replies": [
+        "I've added the highly-rated Idli Sambar (Combo) from Chaat Hub 1 to your cart, which is Jain and gluten-free.\n\nWould you like to proceed with this order (total 343, ETA 52 mins)? Alternatively, you could try:\n- Medu Vada from Chaat Hub 1 (286)\n- Medu Vada from Sweet Corner 85 (341)\n\nReply yes to place this order.",
+        "Ordered from Chaat Hub 1: ₹343, arriving in about 52 minutes."
+      ]
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "city": "Mumbai",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 1,
+      "latency_s": 2.23,
+      "input_tokens": 3757,
+      "output_tokens": 71,
+      "replies": [
+        "I'm sorry, but all the Chinese dishes available in your area contain soy, which conflicts with your allergy. Would you like to try a different cuisine, such as North Indian or Street Food?"
+      ]
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "city": "Delhi",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 0,
+      "latency_s": 8.46,
+      "input_tokens": 1830,
+      "output_tokens": 9,
+      "replies": [
+        "What would you like to order two of?"
+      ]
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "city": "Hyderabad",
+      "passed": true,
+      "failures": [],
+      "violations": [],
+      "tool_calls": 2,
+      "latency_s": 81.15,
+      "input_tokens": 5833,
+      "output_tokens": 98,
+      "replies": [
+        "I'm sorry, but I couldn't find any egg fried rice available in your area. Additionally, since you have an egg allergy, I cannot serve you any egg-based dishes.\n\nWould you like to try some other Chinese dishes instead, or perhaps something from another cuisine?"
+      ]
+    }
+  ]
+}

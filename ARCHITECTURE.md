@@ -46,7 +46,7 @@ ETA is the longest preparation time in the cart plus straight-line distance at 2
 
 - One process for API, MCP, agent and web app: one deployment, one set of rules.
 - A short hand-written tool loop instead of an agent framework, because the approval gate is the important part and should be readable.
-- The model sits behind a three-method interface in `genie/llm.py`; tests use a scripted one.
+- The model sits behind a small interface in `genie/llm.py`; tests use a scripted one. It takes a list of Gemini models and switches when one is busy or out of quota.
 
 ## Not done
 

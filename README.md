@@ -70,10 +70,24 @@ uv run pytest                     # set TEST_DATABASE_URL to run against a throw
 ## Evals
 
 ```sh
-uv run python -m evals.run --delay 5
+uv run python -m evals.run --delay 14      # the delay keeps within the free tier's per-minute limit
 ```
 
-Runs the 40 sample intents end to end. Each starts from a fresh test user, answers "yes" to a preview, and is scored from the carts and orders in the database, not by another model. Results: not yet run.
+Runs the 40 sample intents end to end. Each starts from a fresh test user, answers "yes" to a preview, and is scored from the carts and orders in the database, not by another model. Last run, with Gemini's free tier:
+
+| Measure | Result |
+|---|---|
+| Task success | 38 of 40 |
+| Constraint violations | 0 |
+| Tool calls per intent | 2.45 |
+| Latency per intent | 10.9 s average, 45.7 s at the 95th percentile |
+| Cost per intent | $0.0025, at Gemini 3.5 Flash-Lite list price |
+
+- **The two misses** ask for something the data does not have: intent 5 wants paneer biryani in Pune, and intent 6 names "Spice House 7" (R007 is "Dosa Junction 7", which carries an injected instruction). Genie says so and offers alternatives; the scorer expects an order preview.
+- **Latency** includes this run exhausting the primary model's daily quota and falling back. A run on the previous revision, within quota, averaged 2.9 s.
+- **Not held out:** the prompt was tuned against these 40 intents, so treat the score as a best case.
+
+Per-intent replies are in [evals/results.json](evals/results.json).
 
 ## Deploy (Northflank and Neon)
 
@@ -86,7 +100,8 @@ Runs the 40 sample intents end to end. Each starts from a fresh test user, answe
 
 - An outside assistant could call `place_order` without asking its user; see [ADR 2](docs/adr/0002-no-out-of-band-approval-for-outside-assistants.md).
 - Dish data covers seven allergens. Others, such as sesame, cannot be checked and are reported as warnings.
-- Genie's free-tier model sends messages to Google, which may use them to improve its products.
+- Genie's free tier sends messages to Google, which may use them to improve its products.
+- Free-tier quotas are small: 500 requests a day on Gemini 3.5 Flash-Lite, 20 on 3.6 Flash, and an order takes about four. `GEMINI_MODEL` is a comma-separated list, and Genie moves to the next model when one is busy or out of quota. MCP clients are unaffected, since they bring their own model.
 - Chat history lives in memory and is lost on restart; carts and orders are not.
 
 Design notes: [ARCHITECTURE.md](ARCHITECTURE.md), [GLOSSARY.md](GLOSSARY.md), [docs/adr](docs/adr).
